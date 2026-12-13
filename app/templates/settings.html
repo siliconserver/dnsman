@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> settings<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Network values are only used by DNSman and are never written back to Pi-hole.</p>
+
+<form method="post" action="/settings">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Pi-hole</h2>
+  <div class="card pad">
+    <div class="field"><label for="url">Pi-hole URL</label><input id="url" type="text" name="pihole_url" value="{{ settings.pihole_url or '' }}" placeholder="http://10.0.0.2 or https://pi.hole"></div>
+    <div class="field">
+      <label for="pw">App password
+        <span class="tip" tabindex="0">?<span class="tip-text">Create an app password in Pi-hole under Settings → Web interface / API → Configure app password. To allow DNSman to change DNS and DHCP entries, enable <code>webserver.api.app_sudo</code> on the Pi-hole (Settings → All settings → Webserver and API, or <code>sudo pihole-FTL --config webserver.api.app_sudo true</code>). Without it, DNSman can only read. The password is stored encrypted with your SECRET_KEY.</span></span>
+      </label>
+      <input id="pw" type="password" name="pihole_password" autocomplete="new-password" placeholder="{{ '•••••••• stored — leave empty to keep' if settings.pihole_password else 'not set' }}">
+    </div>
+    <label class="check"><input type="checkbox" name="pihole_verify_tls" {% if settings.get('pihole_verify_tls', '1') == '1' %}checked{% endif %}> Verify TLS certificate (for https URLs)</label>
+  </div>
+
+  <h2>Network</h2>
+  <div class="card pad">
+    <div class="grid2">
+      <div class="field"><label for="domain">Domain</label><input id="domain" type="text" name="domain" value="{{ settings.domain or '' }}" placeholder="home.lan"><span class="hint">Appended to bare names, so you never type it.</span></div>
+      <div class="field"><label for="network">Network (CIDR)</label><input id="network" type="text" name="network" value="{{ settings.network or '' }}" placeholder="10.0.0.0/24"></div>
+      <div class="field"><label for="ds">DHCP range start</label><input id="ds" type="text" name="dhcp_start" value="{{ settings.dhcp_start or '' }}" placeholder="10.0.0.100"></div>
+      <div class="field"><label for="de">DHCP range end</label><input id="de" type="text" name="dhcp_end" value="{{ settings.dhcp_end or '' }}" placeholder="10.0.0.200"></div>
+      <div class="field"><label for="router">Router</label><input id="router" type="text" name="router" value="{{ settings.router or '' }}" placeholder="10.0.0.1"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="element_scheme" {% if settings.element_scheme == '1' %}checked{% endif %}> Periodic table naming scheme: the last octet is the atomic number (.1 hydrogen … .118 oganesson). Shows element symbols in the IP map and enables the element checks.</label>
+  </div>
+  <div class="actions end"><button class="button primary" type="submit">Save settings</button></div>
+</form>
+
+<div class="actions">
+  <form method="post" action="/settings/test" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button" type="submit" data-busy="Testing…">Test connection</button></form>
+  <form method="post" action="/settings/import" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button" type="submit" title="Copy domain, DHCP range and router from Pi-hole">Import from Pi-hole</button></form>
+</div>
+
+<h2>Admin password</h2>
+<form class="card pad" method="post" action="/settings/password">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="grid2">
+    <div class="field"><label for="cp">Current password</label><input id="cp" type="password" name="current_password" autocomplete="current-password" required></div>
+    <div></div>
+    <div class="field"><label for="np">New password</label><input id="np" type="password" name="new_password" autocomplete="new-password" minlength="10" required></div>
+    <div class="field"><label for="np2">Repeat new password</label><input id="np2" type="password" name="confirm_password" autocomplete="new-password" minlength="10" required></div>
+  </div>
+  <div class="actions end"><button class="button" type="submit">Change password</button></div>
+</form>
+{% endblock %}

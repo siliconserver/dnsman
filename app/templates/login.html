@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block wrapclass %}narrow{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> login<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Manage local DNS and DHCP of your Pi-hole.</p>
+<form class="card pad" method="post" action="/login">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="field"><label for="u">Username</label><input id="u" type="text" name="username" autocomplete="username" required autofocus></div>
+  <div class="field"><label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+  <div class="actions end"><button class="button primary" type="submit">Sign in</button></div>
+</form>
+{% endblock %}

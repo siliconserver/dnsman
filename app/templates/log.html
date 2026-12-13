@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Log{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> log<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Everything changed through DNSman, newest first.</p>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Time</th><th>User</th><th>Change</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="mono small">{{ e.ts|dt }}</td><td>{{ e.username }}</td><td>{{ e.summary }}{% if e.details %}<pre class="details">{{ e.details }}</pre>{% endif %}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="empty">Nothing logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

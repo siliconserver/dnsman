@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Changes{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> changes<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Staged changes. <strong>Save</strong> writes all of them to Pi-hole in one request; Pi-hole reloads its DNS once.</p>
+
+{% if total %}
+  {% for kind, items in grouped.items() if items %}
+  <h2>{{ kinds[kind] }} <span class="muted small">· {{ items|length }}</span></h2>
+  <div class="card diff">
+    {% for d in items %}
+    <div class="line {{ 'add' if d.op == 'add' else 'del' }}">
+      <span class="sign">{{ '+' if d.op == 'add' else '−' }}</span>
+      <span>{{ d.value }}</span>
+      <form method="post" action="/changes/discard" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id }}"><button class="icon-btn danger" type="submit" title="Undo this change">undo</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <div class="actions end" id="save-bar">
+    <form method="post" action="/changes/discard" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button danger" type="submit" data-confirm="Discard all {{ total }} staged changes?">Discard all</button></form>
+    <form method="post" action="/changes/save" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button primary" type="submit" data-busy="Saving…">Save {{ total }} {{ 'change' if total == 1 else 'changes' }} to Pi-hole</button></form>
+  </div>
+{% else %}
+  <div class="card empty"><span class="big">nothing staged</span>Add, edit or delete entries in the <a class="link" href="/dns">DNS</a> tab or stage fixes from the <a class="link" href="/check">Check</a>.</div>
+{% endif %}
+{% endblock %}

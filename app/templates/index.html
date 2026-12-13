@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}IP map{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> {{ settings.network or "ip map" }}<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">
+  {% if settings.domain %}Domain <span class="mono">{{ settings.domain }}</span>{% endif %}
+  {% if settings.dhcp_start %} · DHCP range <span class="mono">{{ settings.dhcp_start }} – {{ settings.dhcp_end }}</span>{% endif %}
+  {% if ping_ts %} · last ping scan {{ ping_ts|dt }}{% endif %}
+</p>
+
+{% if not settings.network %}
+<div class="card pad">Set the network in <a class="link" href="/settings">Settings</a> to see the IP map.</div>
+{% else %}
+<div class="stats">
+  <div class="card stat"><div class="n">{{ free_static|length }}</div><div class="l"><span class="sw free"></span>free static IPs</div></div>
+  <div class="card stat"><div class="n">{{ counts.get("assigned", 0) }}</div><div class="l"><span class="sw assigned"></span>assigned</div></div>
+  <div class="card stat"><div class="n">{{ counts.get("dhcp-static", 0) }}</div><div class="l"><span class="sw dhcp-static"></span>static DHCP</div></div>
+  <div class="card stat"><div class="n">{{ counts.get("lease", 0) }}</div><div class="l"><span class="sw lease"></span>DHCP leases</div></div>
+  <div class="card stat"><div class="n">{{ counts.get("unknown", 0) }}</div><div class="l"><span class="sw unknown"></span>unknown, in use</div></div>
+</div>
+
+<div class="toolbar">
+  <div class="pills">
+    <button class="pill active" type="button" data-filter="all">All</button>
+    <button class="pill" type="button" data-filter="free">Free static</button>
+    <button class="pill" type="button" data-filter="assigned">Assigned</button>
+    <button class="pill" type="button" data-filter="dhcp">DHCP</button>
+    <button class="pill" type="button" data-filter="unknown">Unknown</button>
+  </div>
+  <div class="grow"></div>
+  <input id="ipsearch" type="search" placeholder="Search name, device, MAC…" aria-label="Search">
+  <form method="post" action="/ping" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="button" type="submit" data-busy="Scanning…" title="Ping every address once to find devices without an entry">Ping scan</button>
+  </form>
+</div>
+
+<div class="legend">
+  <span><span class="sw free"></span>free</span>
+  <span><span class="sw range"></span>free, in DHCP range</span>
+  <span><span class="sw assigned"></span>assigned to a device</span>
+  <span><span class="sw dhcp-static"></span>static DHCP</span>
+  <span><span class="sw lease"></span>DHCP lease</span>
+  <span><span class="sw unknown"></span>answers ping / router, but no device assigned</span>
+</div>
+
+<div class="card">
+  <div class="ipgrid" data-filter="all">
+    {% for i in infos %}
+    {% set search = [i.ip, i.names|join(" "), i.aliases|join(" "), i.display_device, i.note, (i.lease.hwaddr if i.lease else ""), (i.dhcp_static.mac if i.dhcp_static else ""), (i.element[1] if i.element else "")]|join(" ")|lower %}
+    <a class="tile st-{{ i.status }}{% if i.in_range %} range{% endif %}{% if i.free_static %} free-static{% endif %}" href="/ip/{{ i.ip }}"
+       data-search="{{ search }}"
+       title="{{ i.ip }}{% if i.ptr %} · {{ i.ptr }}{% endif %}{% if i.display_device %} · {{ i.display_device }}{% endif %}{% if i.lease %} · lease {{ i.lease.name }}{% endif %}">
+      {% if i.ping %}<span class="dot up" title="answers ping"></span>{% endif %}
+      <span class="oct">.{{ i.octet }}{% if i.element %}<span class="sym">{{ i.element[0] }}</span>{% endif %}</span>
+      <span class="nm">{{ i.ptr.split(".")[0] if i.ptr else ("network" if i.special == "network" else "broadcast" if i.special == "broadcast" else "") }}</span>
+      <span class="dev">{{ i.display_device or (i.lease.name if i.lease and i.lease.name != "*" else "") }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if outside %}
+<h2>Outside {{ settings.network }}</h2>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>IP</th><th>Names</th><th>Device</th></tr></thead>
+    <tbody>
+    {% for h in outside %}
+      <tr><td class="mono"><a class="link" href="/ip/{{ h.ip }}">{{ h.ip }}</a></td><td class="mono">{{ h.names|join(" ") }}</td><td>{{ labels[h.ip].device if h.ip in labels else "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
