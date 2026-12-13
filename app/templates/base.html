@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}DNSman{% endblock %} · DNSman</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/"><img class="logo" src="/static/favicon.svg" alt="">DNSman</a>
+      {% if user %}
+      <div class="nav-links">
+        {% set items = [("/", "IP map"), ("/dns", "DNS"), ("/dhcp", "DHCP"), ("/check", "Check"), ("/changes", "Changes"), ("/settings", "Settings"), ("/log", "Log")] %}
+        {% for href, label in items %}
+          <a href="{{ href }}" {% if (href == "/" and (path == "/" or path.startswith("/ip/"))) or (href != "/" and path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}{% if href == "/changes" and draft_count %}<span class="count">{{ draft_count }}</span>{% endif %}</a>
+        {% endfor %}
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" title="Logged in as {{ user }}">Logout</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+  <main class="wrap {% block wrapclass %}{% endblock %}">
+    {% if messages %}
+    <div class="flash" role="status">
+      {% for level, text in messages %}<div class="{{ level }}">{{ text }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if pihole_error %}
+    <div class="flash"><div class="error">{{ pihole_error }} · <a class="link" href="/settings">Check settings</a></div></div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    <a href="{{ repo_url }}">DNSman on GitHub</a><span class="sep" aria-hidden="true">·</span><span class="mono">{{ version }}</span>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

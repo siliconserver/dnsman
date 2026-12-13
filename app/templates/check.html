@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Check{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> check<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Consistency check of the Pi-hole DNS data{% if settings.element_scheme == "1" %}, including the periodic table naming scheme (last octet = atomic number){% endif %}. Fixes are only staged; nothing is written until you save under Changes.</p>
+
+<div class="stats">
+  <div class="card stat"><div class="n">{{ counts.error }}</div><div class="l"><span class="sw unknown"></span>errors</div></div>
+  <div class="card stat"><div class="n">{{ counts.warning }}</div><div class="l"><span class="sw lease"></span>warnings</div></div>
+  <div class="card stat"><div class="n">{{ counts.info }}</div><div class="l"><span class="sw free"></span>notes</div></div>
+</div>
+
+{% if issues %}
+<form method="post" action="/check/apply">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="toolbar">
+    <label class="check"><input type="checkbox" id="fix-all"> select all fixes</label>
+    <div class="grow"></div>
+    <button class="button primary" type="submit">Stage selected fixes</button>
+  </div>
+  <div class="card">
+    {% for i in issues %}
+    <div class="issue">
+      {% if i.fixes %}<input type="checkbox" name="fix" value="{{ i.key }}" aria-label="Stage fix">{% else %}<span></span>{% endif %}
+      <span class="sev {{ i.severity }}">{{ i.severity }}</span>
+      <div>
+        <div class="t">{{ i.title }}</div>
+        {% if i.detail %}<div class="d">{{ i.detail }}</div>{% endif %}
+        {% if i.fix_text %}<div class="fix">fix: {{ i.fix_text }}</div>{% endif %}
+      </div>
+      <span></span>
+    </div>
+    {% endfor %}
+  </div>
+</form>
+{% elif not pihole_error %}
+<div class="card empty"><span class="big">all good</span>No problems found.</div>
+{% endif %}
+{% endblock %}

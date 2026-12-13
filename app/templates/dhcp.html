@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}DHCP{% endblock %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> dhcp<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">
+  {% if range[0] %}Range <span class="mono">{{ range[0] }} – {{ range[1] }}</span> · {% endif %}
+  Pi-hole DHCP server is {% if dhcp_active %}<span class="badge green">active</span>{% else %}<span class="badge dim">off</span>{% endif %}
+  · Device labels are stored per MAC address in DNSman.
+</p>
+
+<h2>Add static lease</h2>
+<form class="card pad" method="post" action="/dhcp/make-static">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="grid2">
+    <div class="field"><label for="mac">MAC address</label><input id="mac" type="text" name="mac" placeholder="aa:bb:cc:dd:ee:ff" required></div>
+    <div class="field"><label for="ip">IP address</label><input id="ip" type="text" name="ip" value="{{ suggestion }}" required>
+      <span class="hint">Suggested: first free IP{% if range[0] %} outside the DHCP range{% endif %}. Inside the range works too.</span></div>
+    <div class="field"><label for="name">Hostname</label><input id="name" type="text" name="name" placeholder="optional, e.g. the DNS name of this IP"></div>
+    <div class="field"><label for="device">Device</label><input id="device" type="text" name="device" placeholder="e.g. UniFi router"></div>
+  </div>
+  <div class="actions end"><button class="button primary" type="submit">Stage static lease</button></div>
+</form>
+
+<h2>Static leases <span class="muted small">· {{ statics|length }}</span></h2>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Device</th><th>Online</th></tr></thead>
+    <tbody>
+    {% for s in statics %}
+      <tr>
+        <td class="mono"><a class="link" href="/ip/{{ s.entry.ip }}">{{ s.entry.ip }}</a></td>
+        <td class="mono">{{ s.entry.mac }}</td>
+        <td class="mono">{{ s.entry.hostname or '–' }}</td>
+        <td>
+          <form method="post" action="/dhcp/label" class="actions">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mac" value="{{ s.entry.mac }}">
+            <span class="grow"><input type="text" name="device" value="{{ s.label.device if s.label else '' }}" placeholder="which device?" aria-label="Device"></span>
+            <button class="icon-btn" type="submit">save</button>
+          </form>
+        </td>
+        <td>{% if s.lease %}<span class="badge green">lease</span>{% else %}<span class="badge dim">–</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">No static leases yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Active leases <span class="muted small">· {{ leases|length }}</span></h2>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>IP</th><th>MAC</th><th>Client name</th><th>Expires</th><th>Device</th><th></th></tr></thead>
+    <tbody>
+    {% for l in leases %}
+      <tr>
+        <td class="mono"><a class="link" href="/ip/{{ l.ip }}">{{ l.ip }}</a></td>
+        <td class="mono">{{ l.mac }}</td>
+        <td class="mono">{{ l.name if l.name and l.name != '*' else '–' }}</td>
+        <td class="mono small">{{ l.expires|dt if l.expires else 'never' }}</td>
+        <td>
+          <form method="post" action="/dhcp/label" class="actions">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mac" value="{{ l.mac }}">
+            <span class="grow"><input type="text" name="device" value="{{ l.label.device if l.label else '' }}" placeholder="which device?" aria-label="Device"></span>
+            <button class="icon-btn" type="submit">save</button>
+          </form>
+        </td>
+        <td class="act">
+          {% if l.static %}<span class="badge violet">static</span>{% else %}
+          <form method="post" action="/dhcp/make-static">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mac" value="{{ l.mac }}"><input type="hidden" name="ip" value="{{ l.ip }}"><input type="hidden" name="name" value="{{ l.name if l.name != '*' else '' }}">
+            <button class="button small" type="submit">Make static</button>
+          </form>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">No active leases.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

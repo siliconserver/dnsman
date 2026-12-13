@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ ip }}{% endblock %}
+{% block content %}
+<p><a href="/">← IP map</a></p>
+<h1 class="title"><span class="prompt">$</span> {{ ip }}<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">
+  {% if info %}
+    {% if info.element %}Element {{ info.octet }} · {{ info.element[1]|capitalize }} ({{ info.element[0] }}) · {% endif %}
+    {% if info.free_static %}<span class="badge green">free for a static device</span>{% elif info.in_range %}<span class="badge dim">in DHCP range</span>{% endif %}
+    {% if info.ping is not none %}<span class="badge {{ 'green' if info.ping else 'dim' }}">{{ 'answers ping' if info.ping else 'no ping answer' }}</span>{% endif %}
+  {% endif %}
+</p>
+
+<form class="card pad" method="post" action="/ip/{{ ip }}/label">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="grid2">
+    <div class="field"><label for="device">Device</label>
+      <input id="device" type="text" name="device" value="{{ label.device if label else '' }}" placeholder="e.g. big NAS" maxlength="120"></div>
+    <div class="field"><label for="note">Note</label>
+      <input id="note" type="text" name="note" value="{{ label.note if label else '' }}" placeholder="location, owner, model…" maxlength="500"></div>
+  </div>
+  <p class="muted small">This only documents which device uses the IP. DNS stays untouched; DNS records are managed in the <a class="link" href="/dns">DNS</a> tab.</p>
+  <div class="actions end">
+    {% if label %}<button class="button danger" type="submit" name="action" value="clear" data-confirm="Remove the device assignment for {{ ip }}?">Release IP</button>{% endif %}
+    <button class="button primary" type="submit" name="action" value="save">{{ 'Save' if label else 'Assign' }}</button>
+  </div>
+</form>
+
+<div class="card">
+  <div class="row"><span class="label">PTR (reverse)</span><span class="value">{{ info.ptr if info and info.ptr else '–' }}</span></div>
+  <div class="row"><span class="label">A records</span><span>{% if info and info.names %}{% for n in info.names %}<span class="badge">{{ n }}</span>{% endfor %}{% else %}<span class="muted">none</span>{% endif %}</span></div>
+  <div class="row"><span class="label">CNAMEs</span><span>{% if info and info.aliases %}{% for n in info.aliases %}<span class="badge violet">{{ n }}</span>{% endfor %}{% else %}<span class="muted">none</span>{% endif %}</span></div>
+  <div class="row"><span class="label">Static DHCP</span><span class="value">{% if info and info.dhcp_static %}{{ info.dhcp_static.mac }} → {{ info.dhcp_static.hostname or '–' }}{% if info.mac_device %} <span class="badge violet">{{ info.mac_device }}</span>{% endif %}{% else %}<span class="muted">–</span>{% endif %}</span></div>
+  <div class="row"><span class="label">DHCP lease</span><span class="value">{% if info and info.lease %}{{ info.lease.hwaddr }} · {{ info.lease.name }} · until {{ info.lease.expires|dt }}{% else %}<span class="muted">–</span>{% endif %}</span></div>
+  <div class="row"><span class="label">Seen by Pi-hole</span><span class="value">{% if info and info.seen %}{{ info.seen.hwaddr }}{% if info.seen.name %} · {{ info.seen.name }}{% endif %} · {{ info.seen.lastSeen|dt }}{% else %}<span class="muted">–</span>{% endif %}</span></div>
+  {% if label %}<div class="row"><span class="label">Assigned</span><span class="muted">{{ label.updated_at|dt }}</span></div>{% endif %}
+</div>
+<p class="actions"><a class="button" href="/dns?tab=hosts&q={{ ip }}">DNS entries for {{ ip }}</a></p>
+{% endblock %}

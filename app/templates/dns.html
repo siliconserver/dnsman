@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}DNS{% endblock %}
+{% set heads = {"hosts": ["IP", "Hostnames"], "cname": ["Name", "Target", "Resolves to", "TTL"], "dhcp": ["MAC", "IP", "Hostname", "Device"]} %}
+{% set fields = {"hosts": [("IP", "10.0.0.42"), ("Hostname(s)", "name or name.domain"), None],
+                 "cname": [("Name", "alias"), ("Target", "host"), ("TTL", "optional")],
+                 "dhcp": [("MAC", "aa:bb:cc:dd:ee:ff"), ("IP", suggestion or "10.0.0.42"), ("Hostname", "optional")]} %}
+{% block content %}
+<h1 class="title"><span class="prompt">$</span> dns<span class="cursor" aria-hidden="true"></span></h1>
+<p class="lead">Entries are read live from Pi-hole. Additions, edits and deletions are staged first and written together when you press <strong>Save</strong> under <a class="link" href="/changes">Changes</a>.{% if domain %} Bare names get <span class="mono">.{{ domain }}</span> appended.{% endif %}</p>
+
+<div class="toolbar">
+  <div class="pills">
+    {% for k, label in kinds.items() %}
+      <a class="pill" href="/dns?tab={{ k }}" {% if tab == k %}aria-current="page"{% endif %}>{{ label }}<span class="n">{{ counts[k] }}</span></a>
+    {% endfor %}
+  </div>
+  <div class="grow"></div>
+  <form method="get" action="/dns" class="inline">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Filter…" aria-label="Filter">
+  </form>
+</div>
+
+<h2>Add {{ kinds[tab] }} <span class="muted small">· several at once</span></h2>
+<form class="card entry-form" method="post" action="/dns/add">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="kind" value="{{ tab }}">
+  <table>
+    <thead><tr>{% for f in fields[tab] %}{% if f %}<th>{{ f[0] }}</th>{% endif %}{% endfor %}<th></th></tr></thead>
+    <tbody id="new-rows">
+      <tr class="entry-row">
+        {% for f, name in zip(fields[tab], ["a", "b", "c"]) %}{% if f %}<td><input type="text" name="{{ name }}" placeholder="{{ f[1] }}" aria-label="{{ f[0] }}"></td>{% endif %}{% endfor %}
+        {% if not fields[tab][2] %}<input type="hidden" name="c" value="">{% endif %}
+        <td class="act"><button class="icon-btn danger" type="button" data-remove-row title="Remove row">✕</button></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="foot-actions">
+    <button class="button small" type="button" data-add-row="new-rows">+ Row</button>
+    <button class="button primary" type="submit">Stage entries</button>
+  </div>
+</form>
+
+{% if new_rows %}
+<h2>Staged additions</h2>
+<div class="card table-wrap">
+  <table><tbody>
+  {% for d in new_rows %}
+    <tr class="added"><td class="mono">+ {{ d.value }}</td>
+      <td class="act"><form method="post" action="/changes/discard"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id }}"><button class="icon-btn danger" type="submit" title="Undo">undo</button></form></td></tr>
+  {% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+<h2>{{ kinds[tab] }} in Pi-hole <span class="muted small">· {{ rows|length }} {{ 'entry' if rows|length == 1 else 'entries' }}</span></h2>
+<form id="bulk" method="post" action="/dns/delete">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="kind" value="{{ tab }}">
+  <input type="hidden" name="q" value="{{ q }}">
+</form>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th></th>{% for h in heads[tab] %}<th>{{ h }}</th>{% endfor %}<th class="act"><button class="button small danger" type="submit" form="bulk">Delete selected</button></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="{% if r.pending_delete %}pending-delete{% endif %}{% if r.broken %} broken{% endif %}">
+        <td><input type="checkbox" name="value" value="{{ r.raw }}" form="bulk" aria-label="Select" {% if r.pending_delete %}disabled{% endif %}></td>
+        {% for c in r.cols %}<td class="mono">{{ c }}</td>{% endfor %}
+        <td class="act">
+          {% if not r.pending_delete %}
+          <button class="icon-btn" type="button" data-edit="edit-{{ loop.index }}">edit</button>
+          <form method="post" action="/dns/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ tab }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="value" value="{{ r.raw }}"><button class="icon-btn danger" type="submit">delete</button></form>
+          {% else %}<span class="badge rose">will be deleted</span>{% endif %}
+        </td>
+      </tr>
+      <tr class="edit-row" id="edit-{{ loop.index }}" hidden>
+        <td colspan="{{ heads[tab]|length + 2 }}">
+          <form method="post" action="/dns/edit" class="actions">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ tab }}"><input type="hidden" name="old" value="{{ r.raw }}">
+            {% for f, name, val in zip(fields[tab], ["a", "b", "c"], r.edit) %}{% if f %}<span class="grow"><input type="text" name="{{ name }}" value="{{ val }}" aria-label="{{ f[0] }}" placeholder="{{ f[0] }}"></span>{% endif %}{% endfor %}
+            <button class="button small" type="button" data-cancel-edit>Cancel</button>
+            <button class="button small primary" type="submit">Stage change</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ heads[tab]|length + 2 }}" class="empty">No entries{% if q %} matching “{{ q }}”{% endif %}.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
