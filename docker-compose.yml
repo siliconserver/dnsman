@@ -1,6 +1,10 @@
 # DNSman hinter Traefik.
 # Alle Werte kommen aus der daneben liegenden .env (Vorlage: .env.example).
 # Update: docker compose pull && docker compose up -d
+#
+# Daten liegen im Ordner ./data neben dieser Datei (z.B. /opt/dnsman/data).
+# Der Container laeuft als UID 1000, der Ordner muss ihm gehoeren:
+#   mkdir -p data && sudo chown 1000:1000 data
 
 name: dnsman
 
@@ -21,7 +25,7 @@ services:
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       # SQLite: Einstellungen, Admin-User, Geraete-Zuordnungen, Aenderungslog
-      - dnsman_data:/data
+      - ./data:/data
     # Ping-Scan braucht ICMP; NET_RAW ist bei Docker Standard, hier nur explizit
     cap_drop:
       - ALL
@@ -44,9 +48,6 @@ services:
       options:
         max-size: 10m
         max-file: "3"
-
-volumes:
-  dnsman_data:
 
 networks:
   traefik:
