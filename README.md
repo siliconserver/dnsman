@@ -68,7 +68,8 @@ DNSman runs as a container behind Traefik. You need Docker with the compose plug
 ### 2. Run DNSman
 
 ```sh
-mkdir dnsman && cd dnsman
+sudo mkdir -p /opt/dnsman/data && cd /opt/dnsman
+sudo chown 1000:1000 data   # the container runs as UID 1000
 curl -O https://raw.githubusercontent.com/siliconserver/dnsman/main/docker-compose.yml
 curl -o .env https://raw.githubusercontent.com/siliconserver/dnsman/main/.env.example
 # edit .env: SECRET_KEY (openssl rand -hex 32), ADMIN_PASSWORD, DNSMAN_DOMAIN, Traefik values
@@ -88,7 +89,7 @@ docker compose pull && docker compose up -d
 ## Configuration
 
 Secrets and deployment values live in `.env` (see [`.env.example`](.env.example)); it is listed in `.gitignore`.
-Everything else is configured in the UI and stored in SQLite in the `dnsman_data` volume.
+Everything else is configured in the UI and stored in SQLite in `./data/dnsman.db` next to the compose file (e.g. `/opt/dnsman/data`). Back up that folder.
 
 | Variable | Default | Description |
 |---|---|---|
